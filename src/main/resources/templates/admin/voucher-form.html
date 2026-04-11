@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle}">Voucher form</title>
+    <link rel="stylesheet" th:href="@{/css/site.css}">
+</head>
+<body>
+<div class="page-shell">
+    <header class="topbar">
+        <a class="brand" th:href="@{/}">
+            <span class="brand-mark">TB</span>
+            <span class="brand-copy" th:text="#{ui.app.name}">Travel Bureau</span>
+        </a>
+        <nav class="topbar-nav">
+            <a class="ghost-link" th:href="@{/}" th:text="#{ui.nav.home}">Catalogue</a>
+            <a class="ghost-link" th:href="@{/dashboard}" th:text="#{ui.nav.dashboard}">Dashboard</a>
+        </nav>
+        <div class="topbar-actions">
+            <span class="chip chip-neutral" th:text="${currentUser.username}">admin</span>
+            <form th:action="@{/auth/logout}" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button class="button button-primary" type="submit" th:text="#{ui.nav.logout}">Sign out</button>
+            </form>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <section class="hero hero-compact">
+            <div class="hero-copy">
+                <p class="eyebrow" th:text="#{ui.nav.createVoucher}">New voucher</p>
+                <h1 th:text="${formTitle}">Create voucher</h1>
+            </div>
+        </section>
+
+        <section class="panel form-panel">
+            <form class="grid-form" th:object="${voucherForm}" th:attr="action=${formAction}" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+
+                <div class="alert error field-wide" th:if="${#fields.hasGlobalErrors()}">
+                    <p th:each="error : ${#fields.globalErrors()}" th:text="${error}">Form error</p>
+                </div>
+
+                <label class="field">
+                    <span th:text="#{ui.form.title}">Title</span>
+                    <input type="text" th:field="*{title}">
+                    <small class="field-error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">Title error</small>
+                </label>
+
+                <label class="field field-wide">
+                    <span th:text="#{ui.form.description}">Description</span>
+                    <textarea rows="4" th:field="*{description}"></textarea>
+                    <small class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">Description error</small>
+                </label>
+
+                <label class="field">
+                    <span th:text="#{ui.form.price}">Price</span>
+                    <input type="number" min="0" step="0.01" th:field="*{price}">
+                    <small class="field-error" th:if="${#fields.hasErrors('price')}" th:errors="*{price}">Price error</small>
+                </label>
+
+                <label class="field">
+                    <span th:text="#{ui.form.tourType}">Tour type</span>
+                    <select th:field="*{tourType}">
+                        <option value="" th:text="#{ui.filters.any}">Any</option>
+                        <option th:each="type : ${tourTypes}" th:value="${type.name()}" th:text="${#strings.replace(type.name(), '_', ' ')}">ADVENTURE</option>
+                    </select>
+                    <small class="field-error" th:if="${#fields.hasErrors('tourType')}" th:errors="*{tourType}">Tour type error</small>
+                </label>
+
+                <label class="field">
+                    <span th:text="#{ui.form.transferType}">Transfer type</span>
+                    <select th:field="*{transferType}">
+                        <option value="" th:text="#{ui.filters.any}">Any</option>
+                        <option th:each="type : ${transferTypes}" th:value="${type.name()}" th:text="${#strings.replace(type.name(), '_', ' ')}">PLANE</option>
+                    </select>
+                    <small class="field-error" th:if="${#fields.hasErrors('transferType')}" th:errors="*{transferType}">Transfer type error</small>
+                </label>
+
+                <label class="field">
+                    <span th:text="#{ui.form.hotelType}">Hotel type</span>
+                    <select th:field="*{hotelType}">
+                        <option value="" th:text="#{ui.filters.any}">Any</option>
+                        <option th:each="type : ${hotelTypes}" th:value="${type.name()}" th:text="${#strings.replace(type.name(), '_', ' ')}">FIVE STARS</option>
+                    </select>
+                    <small class="field-error" th:if="${#fields.hasErrors('hotelType')}" th:errors="*{hotelType}">Hotel type error</small>
+                </label>
+
+                <label class="field">
+                    <span th:text="#{ui.form.status}">Status</span>
+                    <select th:field="*{status}">
+                        <option value="" th:text="#{ui.filters.any}">Any</option>
+                        <option th:each="statusValue : ${voucherStatuses}" th:value="${statusValue.name()}" th:text="${statusValue.name()}">REGISTERED</option>
+                    </select>
+                    <small class="field-error" th:if="${#fields.hasErrors('status')}" th:errors="*{status}">Status error</small>
+                </label>
+
+                <label class="field">
+                    <span th:text="#{ui.form.arrival}">Arrival date</span>
+                    <input type="date" th:field="*{arrivalDate}">
+                    <small class="field-error" th:if="${#fields.hasErrors('arrivalDate')}" th:errors="*{arrivalDate}">Arrival error</small>
+                </label>
+
+                <label class="field">
+                    <span th:text="#{ui.form.eviction}">Eviction date</span>
+                    <input type="date" th:field="*{evictionDate}">
+                    <small class="field-error" th:if="${#fields.hasErrors('evictionDate')}" th:errors="*{evictionDate}">Eviction error</small>
+                </label>
+
+                <label class="toggle-field field-wide">
+                    <input type="checkbox" th:field="*{isHot}">
+                    <span th:text="#{ui.form.hot}">Hot offer</span>
+                </label>
+
+                <div class="form-actions field-wide">
+                    <button class="button button-primary" type="submit" th:text="${submitLabel}">Save changes</button>
+                    <a class="button button-secondary" th:href="@{/dashboard}" th:text="#{ui.form.cancel}">Cancel</a>
+                </div>
+            </form>
+        </section>
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle}">Create account</title>
+    <link rel="stylesheet" th:href="@{/css/site.css}">
+</head>
+<body>
+<div class="auth-shell">
+    <section class="auth-aside">
+        <a class="brand" th:href="@{/}">
+            <span class="brand-mark">TB</span>
+            <span class="brand-copy" th:text="#{ui.app.name}">Travel Bureau</span>
+        </a>
+        <p class="eyebrow" th:text="#{ui.auth.signup.title}">Create account</p>
+        <h1 th:text="#{ui.auth.signup.subtitle}">Register to order tours and access your personal cabinet.</h1>
+        <p class="subtle-copy" th:text="#{ui.home.authHint}">
+            Sign in to order tours and manage your bookings.
+        </p>
+        <a class="button button-secondary" th:href="@{/}" th:text="#{ui.nav.home}">Catalogue</a>
+    </section>
+
+    <section class="auth-panel">
+        <div class="auth-card">
+            <div class="section-heading">
+                <h2 th:text="#{ui.auth.create}">Create account</h2>
+            </div>
+
+            <form class="stack-form" th:action="@{/auth/sign-up}" th:object="${registrationForm}" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+
+                <div class="alert error" th:if="${#fields.hasGlobalErrors()}">
+                    <p th:each="error : ${#fields.globalErrors()}" th:text="${error}">Registration error</p>
+                </div>
+
+                <label class="field" for="signup-username">
+                    <span th:text="#{ui.auth.username}">Username</span>
+                    <input id="signup-username" type="text" th:field="*{username}" autocomplete="username">
+                    <small class="field-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}">Username error</small>
+                </label>
+
+                <label class="field" for="signup-phone">
+                    <span th:text="#{ui.auth.phone}">Phone number</span>
+                    <input id="signup-phone" type="text" th:field="*{phoneNumber}" autocomplete="tel">
+                </label>
+
+                <label class="field" for="signup-password">
+                    <span th:text="#{ui.auth.password}">Password</span>
+                    <input id="signup-password" type="password" th:field="*{password}" autocomplete="new-password">
+                    <small class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">Password error</small>
+                </label>
+
+
+                <label class="field">
+                    <span>Role</span>
+                    <input id="signup-role" type="password" th:field="*{role}" autocomplete="role">
+                    <small class="field-error" th:if="${#fields.hasErrors('role')}" th:errors="*{role}">role error</small>
+                </label>
+
+                <button class="button button-primary button-wide" type="submit" th:text="#{ui.auth.create}">Create account</button>
+            </form>
+
+            <p class="auth-switch">
+                <span th:text="#{ui.auth.haveAccount}">Already have an account?</span>
+                <a th:href="@{/auth/sign-in}" th:text="#{ui.auth.goSignin}">Go to sign in</a>
+            </p>
+        </div>
+    </section>
+</div>
+</body>
+</html>

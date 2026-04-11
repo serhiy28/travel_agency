@@ -1,0 +1,144 @@
+package com.epam.finaltask.restcontroller;
+
+import com.epam.finaltask.dto.ApiResponse;
+import com.epam.finaltask.dto.VoucherDTO;
+import com.epam.finaltask.model.HotelType;
+import com.epam.finaltask.model.TourType;
+import com.epam.finaltask.model.TransferType;
+import com.epam.finaltask.service.LocalizationService;
+import com.epam.finaltask.service.VoucherService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/vouchers")
+public class VoucherRestController {
+
+    private final VoucherService voucherService;
+    private final LocalizationService localizationService;
+
+    public VoucherRestController(VoucherService voucherService, LocalizationService localizationService) {
+        this.voucherService = voucherService;
+        this.localizationService = localizationService;
+    }
+
+    @PostMapping({"", "/"})
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<VoucherDTO>> create(@Valid @RequestBody VoucherDTO voucherDTO) {
+        VoucherDTO createdVoucher = voucherService.create(voucherDTO);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success(localizationService.getMessage("voucher.created"), createdVoucher));
+    }
+
+    @GetMapping({"/user/{userId}", "/userId/{userId}"})
+    public ResponseEntity<ApiResponse<List<VoucherDTO>>> findAllByUserId(@PathVariable("userId") String userId) {
+        return ResponseEntity.ok(
+                ApiResponse.success(localizationService.getMessage("voucher.list.fetched"), voucherService.findAllByUserId(userId))
+        );
+    }
+
+    @RequestMapping(value = {"/{voucherId}", "/update/{voucherId}"}, method = {RequestMethod.PATCH, RequestMethod.PUT})
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<VoucherDTO>> update(
+            @PathVariable("voucherId") String id,
+            @RequestBody VoucherDTO voucherDTO
+    ) {
+        VoucherDTO updatedVoucher = voucherService.update(id, voucherDTO);
+        return ResponseEntity.ok(ApiResponse.success(localizationService.getMessage("voucher.updated"), updatedVoucher));
+    }
+
+    @DeleteMapping({"/{voucherId}", "/delete/{voucherId}"})
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable("voucherId") String voucherId) {
+        voucherService.delete(voucherId);
+        return ResponseEntity.ok(ApiResponse.success(localizationService.getMessage("voucher.deleted", voucherId)));
+    }
+
+    @GetMapping("/tourType/{tourType}")
+    public ResponseEntity<ApiResponse<List<VoucherDTO>>> findAllByTourType(@PathVariable("tourType") TourType tourType) {
+        return ResponseEntity.ok(
+                ApiResponse.success(localizationService.getMessage("voucher.list.fetched"), voucherService.findAllByTourType(tourType))
+        );
+    }
+
+    @GetMapping("/transferType/{transferType}")
+    public ResponseEntity<ApiResponse<List<VoucherDTO>>> findAllByTransferType(
+            @PathVariable("transferType") TransferType transferType
+    ) {
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        localizationService.getMessage("voucher.list.fetched"),
+                        voucherService.findAllByTransferType(String.valueOf(transferType))
+                )
+        );
+    }
+
+    @GetMapping("/price/{price}")
+    public ResponseEntity<ApiResponse<List<VoucherDTO>>> findAllByPrice(@PathVariable("price") Double price) {
+        return ResponseEntity.ok(
+                ApiResponse.success(localizationService.getMessage("voucher.list.fetched"), voucherService.findAllByPrice(price))
+        );
+    }
+
+    @GetMapping("/hotelType/{hotelType}")
+    public ResponseEntity<ApiResponse<List<VoucherDTO>>> findAllByHotelType(
+            @PathVariable("hotelType") HotelType hotelType
+    ) {
+        return ResponseEntity.ok(
+                ApiResponse.success(localizationService.getMessage("voucher.list.fetched"), voucherService.findAllByHotelType(hotelType))
+        );
+    }
+
+    @GetMapping({"", "/"})
+    public ResponseEntity<ApiResponse<List<VoucherDTO>>> findAll() {
+        return ResponseEntity.ok(
+                ApiResponse.success(localizationService.getMessage("voucher.list.fetched"), voucherService.findAll())
+        );
+    }
+
+    @PatchMapping({"/{voucherId}/status", "/{voucherId}/hot-status", "/changeHotStatus/{voucherId}"})
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public ResponseEntity<ApiResponse<VoucherDTO>> changeHotStatus(
+            @PathVariable("voucherId") String id,
+            @RequestBody VoucherDTO voucherDTO
+    ) {
+        VoucherDTO updatedVoucher = voucherService.changeHotStatus(id, voucherDTO);
+        return ResponseEntity.ok(ApiResponse.success(localizationService.getMessage("voucher.hot.changed"), updatedVoucher));
+    }
+
+    @PatchMapping("/{voucherId}/voucher-status")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public ResponseEntity<ApiResponse<VoucherDTO>> changeVoucherStatus(
+            @PathVariable("voucherId") String id,
+            @RequestBody VoucherDTO voucherDTO
+    ) {
+        VoucherDTO updatedVoucher = voucherService.changeVoucherStatus(id, voucherDTO);
+        return ResponseEntity.ok(
+                ApiResponse.success(localizationService.getMessage("voucher.status.changed"), updatedVoucher)
+        );
+    }
+
+    @PutMapping("/{id}/order/{userId}")
+    @PreAuthorize("hasAnyRole('USER', 'MANAGER', 'ADMIN')")
+    public ResponseEntity<ApiResponse<VoucherDTO>> orderVoucher(
+            @PathVariable("id") String id,
+            @PathVariable("userId") String userId
+    ) {
+        VoucherDTO orderedVoucher = voucherService.order(id, userId);
+        return ResponseEntity.ok(ApiResponse.success(localizationService.getMessage("voucher.ordered"), orderedVoucher));
+    }
+}

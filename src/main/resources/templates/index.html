@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle}">Travel Agency</title>
+    <link rel="stylesheet" th:href="@{/css/site.css}">
+</head>
+<body>
+<div class="page-shell">
+    <header class="topbar">
+        <a class="brand" th:href="@{/}">
+            <span class="brand-mark">TB</span>
+            <span class="brand-copy" th:text="#{ui.app.name}">Travel Bureau</span>
+        </a>
+        <nav class="topbar-nav">
+            <a class="ghost-link" th:href="@{/}" th:text="#{ui.nav.home}">Catalogue</a>
+            <a class="ghost-link" th:if="${authenticated}" th:href="@{/dashboard}" th:text="#{ui.nav.dashboard}">Dashboard</a>
+            <a class="ghost-link" th:if="${isAdmin}" th:href="@{/admin/vouchers/new}" th:text="#{ui.nav.createVoucher}">New voucher</a>
+        </nav>
+        <div class="topbar-actions">
+            <span class="chip chip-neutral" th:if="${authenticated}" th:text="${currentUser.username}">traveler</span>
+            <a class="button button-secondary" th:if="${!authenticated}" th:href="@{/auth/sign-in}" th:text="#{ui.nav.signin}">Sign in</a>
+            <a class="button button-primary" th:if="${!authenticated}" th:href="@{/auth/sign-up}" th:text="#{ui.nav.signup}">Create account</a>
+            <form th:if="${authenticated}" th:action="@{/auth/logout}" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button class="button button-primary" type="submit" th:text="#{ui.nav.logout}">Sign out</button>
+            </form>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <section class="hero">
+            <div class="hero-copy">
+                <p class="eyebrow" th:text="#{ui.home.eyebrow}">Travel agency service</p>
+                <h1 th:text="#{ui.home.headline}">Choose the next journey that fits your pace</h1>
+                <p class="hero-text" th:text="#{ui.home.subtitle}">
+                    Browse curated tours, compare hotel and transfer options, and keep hot offers at the top.
+                </p>
+                <div class="hero-actions">
+                    <a class="button button-primary" href="#catalogue" th:text="#{ui.home.browse}">Browse tours</a>
+                    <a class="button button-secondary" th:if="${authenticated}" th:href="@{/dashboard}" th:text="#{ui.home.dashboard}">Open dashboard</a>
+                    <a class="button button-secondary" th:if="${!authenticated}" th:href="@{/auth/sign-in}" th:text="#{ui.nav.signin}">Sign in</a>
+                </div>
+                <p class="subtle-copy" th:if="${!authenticated}" th:text="#{ui.home.authHint}">
+                    Sign in to order tours and manage your bookings.
+                </p>
+            </div>
+            <div class="hero-metrics">
+                <div class="metric-card">
+                    <span class="metric-value" th:text="${#lists.size(vouchers)}">0</span>
+                    <span class="metric-label" th:text="#{ui.catalog.count}">offers ready</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-value" th:text="${authenticated ? currentUser.role : 'GUEST'}">GUEST</span>
+                    <span class="metric-label" th:text="${authenticated ? currentUser.username : 'Guest access'}">Guest access</span>
+                </div>
+            </div>
+        </section>
+
+        <div class="alert success" th:if="${successMessage}" th:text="${successMessage}">Success message</div>
+        <div class="alert error" th:if="${errorMessage}" th:text="${errorMessage}">Error message</div>
+
+        <section class="content-grid" id="catalogue">
+            <aside class="panel filter-panel">
+                <div class="section-heading">
+                    <h2 th:text="#{ui.filters.title}">Filter catalogue</h2>
+                </div>
+                <form class="filter-form" th:action="@{/}" method="get">
+                    <label class="field">
+                        <span th:text="#{ui.filters.tourType}">Tour type</span>
+                        <select name="tourType">
+                            <option value="" th:text="#{ui.filters.any}">Any</option>
+                            <option th:each="type : ${tourTypes}"
+                                    th:value="${type.name()}"
+                                    th:text="${#strings.replace(type.name(), '_', ' ')}"
+                                    th:selected="${selectedTourType == type.name()}">
+                                HEALTH
+                            </option>
+                        </select>
+                    </label>
+
+                    <label class="field">
+                        <span th:text="#{ui.filters.transferType}">Transfer type</span>
+                        <select name="transferType">
+                            <option value="" th:text="#{ui.filters.any}">Any</option>
+                            <option th:each="type : ${transferTypes}"
+                                    th:value="${type.name()}"
+                                    th:text="${#strings.replace(type.name(), '_', ' ')}"
+                                    th:selected="${selectedTransferType == type.name()}">
+                                BUS
+                            </option>
+                        </select>
+                    </label>
+
+                    <label class="field">
+                        <span th:text="#{ui.filters.hotelType}">Hotel type</span>
+                        <select name="hotelType">
+                            <option value="" th:text="#{ui.filters.any}">Any</option>
+                            <option th:each="type : ${hotelTypes}"
+                                    th:value="${type.name()}"
+                                    th:text="${#strings.replace(type.name(), '_', ' ')}"
+                                    th:selected="${selectedHotelType == type.name()}">
+                                THREE_STARS
+                            </option>
+                        </select>
+                    </label>
+
+                    <label class="field">
+                        <span th:text="#{ui.filters.maxPrice}">Maximum price</span>
+                        <input type="number" name="maxPrice" min="0" step="0.01" th:value="${selectedMaxPrice}">
+                    </label>
+
+                    <div class="form-actions">
+                        <button class="button button-primary" type="submit" th:text="#{ui.filters.apply}">Apply filters</button>
+                        <a class="button button-secondary" th:href="@{/}" th:text="#{ui.filters.reset}">Reset</a>
+                    </div>
+                </form>
+            </aside>
+
+            <section class="panel catalogue-panel">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow" th:text="#{ui.catalog.title}">Available tours</p>
+                        <h2 th:text="#{ui.catalog.title}">Available tours</h2>
+                    </div>
+                    <span class="chip chip-neutral">
+                        <span th:text="${#lists.size(vouchers)}">0</span>
+                        <span th:text="#{ui.catalog.count}">offers ready</span>
+                    </span>
+                </div>
+
+                <div class="empty-state" th:if="${#lists.isEmpty(vouchers)}" th:text="#{ui.catalog.empty}">
+                    No tours match the selected filters yet.
+                </div>
+
+                <div class="card-grid" th:if="${!#lists.isEmpty(vouchers)}">
+                    <article class="tour-card" th:each="voucher : ${vouchers}" th:classappend="${voucher.isHot} ? ' is-hot' : ''">
+                        <div class="tour-card-top">
+                            <span class="chip chip-hot" th:if="${voucher.isHot}" th:text="#{ui.voucher.hot}">Hot</span>
+                            <span class="chip chip-neutral"
+                                  th:text="${voucher.userId != null ? #messages.msg('ui.voucher.booked') : #messages.msg('ui.voucher.unassigned')}">
+                                Available
+                            </span>
+                        </div>
+
+                        <div class="tour-card-main">
+                            <div>
+                                <h3 th:text="${voucher.title}">Summer Escape</h3>
+                                <p class="card-description" th:text="${voucher.description}">Tour description</p>
+                            </div>
+                            <div class="price-block">
+                                <span class="price-label" th:text="#{ui.voucher.price}">Price</span>
+                                <strong th:text="${'$' + voucher.price}">$0</strong>
+                            </div>
+                        </div>
+
+                        <dl class="info-grid">
+                            <div>
+                                <dt th:text="#{ui.voucher.type}">Type</dt>
+                                <dd th:text="${#strings.replace(voucher.tourType, '_', ' ')}">ADVENTURE</dd>
+                            </div>
+                            <div>
+                                <dt th:text="#{ui.voucher.transfer}">Transfer</dt>
+                                <dd th:text="${#strings.replace(voucher.transferType, '_', ' ')}">PLANE</dd>
+                            </div>
+                            <div>
+                                <dt th:text="#{ui.voucher.hotel}">Hotel</dt>
+                                <dd th:text="${#strings.replace(voucher.hotelType, '_', ' ')}">FIVE STARS</dd>
+                            </div>
+                            <div>
+                                <dt th:text="#{ui.voucher.status}">Status</dt>
+                                <dd th:text="${voucher.status}">REGISTERED</dd>
+                            </div>
+                            <div>
+                                <dt th:text="#{ui.voucher.arrival}">Arrival</dt>
+                                <dd th:text="${voucher.arrivalDate}">2026-07-01</dd>
+                            </div>
+                            <div>
+                                <dt th:text="#{ui.voucher.eviction}">Eviction</dt>
+                                <dd th:text="${voucher.evictionDate}">2026-07-10</dd>
+                            </div>
+                        </dl>
+
+                        <div class="card-actions">
+                            <form th:if="${authenticated and voucher.userId == null}"
+                                  th:action="@{/dashboard/vouchers/{voucherId}/order(voucherId=${voucher.id})}"
+                                  method="post">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                <button class="button button-primary" type="submit" th:text="#{ui.voucher.order}">Order tour</button>
+                            </form>
+                            <a class="button button-secondary" th:if="${!authenticated}" th:href="@{/auth/sign-in}" th:text="#{ui.voucher.signin}">
+                                Sign in to order
+                            </a>
+                            <span class="chip chip-neutral" th:if="${authenticated and voucher.userId != null}" th:text="#{ui.voucher.booked}">
+                                Booked
+                            </span>
+                        </div>
+
+                        <div class="manager-tools" th:if="${isManager or isAdmin}">
+                            <p class="manager-tools-title" th:text="#{ui.voucher.manage}">Manager tools</p>
+                            <div class="manager-tools-actions">
+                                <form th:action="@{/dashboard/vouchers/{voucherId}/hot(voucherId=${voucher.id})}" method="post">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                    <input type="hidden" name="redirectTo" value="/">
+                                    <input type="hidden" name="isHot" th:value="${!voucher.isHot}">
+                                    <button class="button button-secondary" type="submit"
+                                            th:text="${voucher.isHot ? #messages.msg('ui.voucher.removeHot') : #messages.msg('ui.voucher.makeHot')}">
+                                        Mark as hot
+                                    </button>
+                                </form>
+
+                                <form th:if="${voucher.status == 'REGISTERED'}"
+                                      th:action="@{/dashboard/vouchers/{voucherId}/status(voucherId=${voucher.id})}"
+                                      method="post">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                    <input type="hidden" name="redirectTo" value="/">
+                                    <input type="hidden" name="status" value="PAID">
+                                    <button class="button button-secondary" type="submit" th:text="#{ui.voucher.markPaid}">Set paid</button>
+                                </form>
+
+                                <form th:if="${voucher.status == 'REGISTERED'}"
+                                      th:action="@{/dashboard/vouchers/{voucherId}/status(voucherId=${voucher.id})}"
+                                      method="post">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                    <input type="hidden" name="redirectTo" value="/">
+                                    <input type="hidden" name="status" value="CANCELED">
+                                    <button class="button button-secondary" type="submit" th:text="#{ui.voucher.markCanceled}">Set canceled</button>
+                                </form>
+
+                                <a class="button button-secondary" th:if="${isAdmin}" th:href="@{/admin/vouchers/{voucherId}/edit(voucherId=${voucher.id})}" th:text="#{ui.voucher.edit}">
+                                    Edit
+                                </a>
+
+                                <form th:if="${isAdmin}" th:action="@{/admin/vouchers/{voucherId}/delete(voucherId=${voucher.id})}" method="post">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                    <input type="hidden" name="redirectTo" value="/">
+                                    <button class="button button-danger" type="submit" th:text="#{ui.voucher.delete}">Delete</button>
+                                </form>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </section>
+        </section>
+    </main>
+</div>
+</body>
+</html>
