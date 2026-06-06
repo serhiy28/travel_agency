@@ -1,16 +1,19 @@
 package com.epam.finaltask.restcontroller;
 
 import com.epam.finaltask.dto.ApiResponse;
+import com.epam.finaltask.dto.UserDTO;
 import com.epam.finaltask.dto.VoucherDTO;
 import com.epam.finaltask.model.HotelType;
 import com.epam.finaltask.model.TourType;
 import com.epam.finaltask.model.TransferType;
 import com.epam.finaltask.service.LocalizationService;
+import com.epam.finaltask.service.UserService;
 import com.epam.finaltask.service.VoucherService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -20,6 +23,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -29,10 +33,16 @@ import java.util.List;
 public class VoucherRestController {
 
     private final VoucherService voucherService;
+    private final UserService userService;
     private final LocalizationService localizationService;
 
-    public VoucherRestController(VoucherService voucherService, LocalizationService localizationService) {
+    public VoucherRestController(
+            VoucherService voucherService,
+            UserService userService,
+            LocalizationService localizationService
+    ) {
         this.voucherService = voucherService;
+        this.userService = userService;
         this.localizationService = localizationService;
     }
 
@@ -104,9 +114,22 @@ public class VoucherRestController {
     }
 
     @GetMapping({"", "/"})
-    public ResponseEntity<ApiResponse<List<VoucherDTO>>> findAll() {
+    public ResponseEntity<ApiResponse<List<VoucherDTO>>> findAll(
+            @RequestParam(required = false) String tourType,
+            @RequestParam(required = false) String transferType,
+            @RequestParam(required = false) String hotelType,
+            @RequestParam(required = false) Double maxPrice
+    ) {
+        List<VoucherDTO> vouchers = voucherService.findAll()
+                .stream()
+                .filter(voucher -> matches(voucher.getTourType(), tourType))
+                .filter(voucher -> matches(voucher.getTransferType(), transferType))
+                .filter(voucher -> matches(voucher.getHotelType(), hotelType))
+                .filter(voucher -> maxPrice == null || voucher.getPrice() <= maxPrice)
+                .toList();
+
         return ResponseEntity.ok(
-                ApiResponse.success(localizationService.getMessage("voucher.list.fetched"), voucherService.findAll())
+                ApiResponse.success(localizationService.getMessage("voucher.list.fetched"), vouchers)
         );
     }
 
@@ -140,5 +163,22 @@ public class VoucherRestController {
     ) {
         VoucherDTO orderedVoucher = voucherService.order(id, userId);
         return ResponseEntity.ok(ApiResponse.success(localizationService.getMessage("voucher.ordered"), orderedVoucher));
+    }
+
+    @PostMapping("/{id}/order")
+    @PreAuthorize("hasAnyRole('USER', 'MANAGER', 'ADMIN')")
+    public ResponseEntity<ApiResponse<VoucherDTO>> orderVoucherForCurrentUser(
+            @PathVariable("id") String id,
+            Authentication authentication
+    ) {
+        UserDTO currentUser = userService.getUserByUsername(authentication.getName());
+        VoucherDTO orderedVoucher = voucherService.order(id, currentUser.getId());
+        return ResponseEntity.ok(ApiResponse.success(localizationService.getMessage("voucher.ordered"), orderedVoucher));
+    }
+
+    private boolean matches(String actualValue, String expectedValue) {
+        return expectedValue == null
+                || expectedValue.isBlank()
+                || (actualValue != null && actualValue.equalsIgnoreCase(expectedValue));
     }
 }

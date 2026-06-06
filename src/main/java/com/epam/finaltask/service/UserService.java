@@ -13,5 +13,6 @@ public interface UserService {
     UserDTO getUserByUsername(String username);
     List<UserDTO> findAllUsers();
     UserDTO changeAccountStatus(UserDTO userDTO);
+    UserDTO changeUserRole(UUID id, String role);
     UserDTO getUserById(UUID id);
 }

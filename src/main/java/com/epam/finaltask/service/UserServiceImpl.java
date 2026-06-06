@@ -114,6 +114,21 @@ public class UserServiceImpl implements UserService {
 	}
 
 	@Override
+	public UserDTO changeUserRole(UUID id, String role) {
+		if (role == null || role.isBlank()) {
+			throw new IllegalArgumentException("User role is required");
+		}
+
+		User user = userRepository.findById(id)
+				.orElseThrow(() -> new RuntimeException("User with id " + id + " not found!"));
+		user.setRole(Role.valueOf(role.toUpperCase()));
+
+		User savedUser = userRepository.save(user);
+		log.info("User '{}' role changed to {}", savedUser.getUsername(), savedUser.getRole());
+		return userMapper.toUserDTO(savedUser);
+	}
+
+	@Override
 	public UserDTO getUserById(UUID id) {
 		User user = userRepository.findById(id)
 				.orElseThrow(() -> new RuntimeException("User with id " + id + " not found!"));
