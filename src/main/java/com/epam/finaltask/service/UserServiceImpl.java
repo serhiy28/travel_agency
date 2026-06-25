@@ -17,6 +17,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class UserServiceImpl implements UserService {
@@ -134,6 +135,24 @@ public class UserServiceImpl implements UserService {
 				.orElseThrow(() -> new RuntimeException("User with id " + id + " not found!"));
 		log.info("User '{}' fetched by id request from '{}'", user.getUsername(), currentPrincipalName());
 		return userMapper.toUserDTO(user);
+	}
+
+	@Override
+	@Transactional
+	public UserDTO topUpBalance(String username, BigDecimal amount) {
+		if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+			throw new IllegalArgumentException("balance.amount.invalid");
+		}
+
+		User user = userRepository.findUserByUsername(username)
+				.orElseThrow(() -> new RuntimeException("User with login " + username + " not found!"));
+
+		BigDecimal currentBalance = user.getBalance() == null ? BigDecimal.ZERO : user.getBalance();
+		user.setBalance(currentBalance.add(amount));
+
+		User savedUser = userRepository.save(user);
+		log.info("User '{}' topped up balance by {}", savedUser.getUsername(), amount);
+		return userMapper.toUserDTO(savedUser);
 	}
 
 	private boolean isCurrentUserAdmin() {

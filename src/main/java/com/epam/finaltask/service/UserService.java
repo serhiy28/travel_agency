@@ -1,5 +1,6 @@
 package com.epam.finaltask.service;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -15,4 +16,5 @@ public interface UserService {
     UserDTO changeAccountStatus(UserDTO userDTO);
     UserDTO changeUserRole(UUID id, String role);
     UserDTO getUserById(UUID id);
+    UserDTO topUpBalance(String username, BigDecimal amount);
 }

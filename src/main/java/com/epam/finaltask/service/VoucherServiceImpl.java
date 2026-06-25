@@ -14,7 +14,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -59,16 +61,68 @@ public class VoucherServiceImpl implements VoucherService {
     }
 
     @Override
+    @Transactional
     public VoucherDTO order(String id, String userId) {
         Voucher voucher = findVoucherById(id);
-        User user = userRepository.findById(UUID.fromString(userId))
-                .orElseThrow(() -> new RuntimeException("User with this ID was not found"));
+        User user = findUserById(userId);
+
+        if (voucher.getUser() != null) {
+            throw new IllegalStateException("voucher.already.ordered");
+        }
+        if (voucher.getStatus() == VoucherStatus.PAID) {
+            throw new IllegalStateException("voucher.reorder.paid");
+        }
 
         voucher.setUser(user);
         voucher.setStatus(VoucherStatus.REGISTERED);
 
         Voucher savedVoucher = voucherRepository.save(voucher);
         log.info("Voucher '{}' ordered by user '{}'", savedVoucher.getId(), user.getUsername());
+        return voucherMapper.toVoucherDTO(savedVoucher);
+    }
+
+    @Override
+    @Transactional
+    public VoucherDTO pay(String id, String userId) {
+        Voucher voucher = findVoucherById(id);
+        User user = findUserById(userId);
+
+        ensureVoucherBelongsToUser(voucher, user);
+        if (voucher.getStatus() != VoucherStatus.REGISTERED) {
+            throw new IllegalStateException("voucher.pay.status.invalid");
+        }
+
+        BigDecimal price = voucherPrice(voucher);
+        BigDecimal balance = user.getBalance() == null ? BigDecimal.ZERO : user.getBalance();
+        if (balance.compareTo(price) < 0) {
+            throw new IllegalStateException("voucher.balance.insufficient");
+        }
+
+        user.setBalance(balance.subtract(price));
+        voucher.setStatus(VoucherStatus.PAID);
+
+        userRepository.save(user);
+        Voucher savedVoucher = voucherRepository.save(voucher);
+        log.info("Voucher '{}' paid by user '{}'", savedVoucher.getId(), user.getUsername());
+        return voucherMapper.toVoucherDTO(savedVoucher);
+    }
+
+    @Override
+    @Transactional
+    public VoucherDTO cancel(String id, String userId) {
+        Voucher voucher = findVoucherById(id);
+        User user = findUserById(userId);
+
+        ensureVoucherBelongsToUser(voucher, user);
+        if (voucher.getStatus() != VoucherStatus.REGISTERED) {
+            throw new IllegalStateException("voucher.cancel.status.invalid");
+        }
+
+        voucher.setStatus(VoucherStatus.CANCELED);
+        voucher.setUser(null);
+
+        Voucher savedVoucher = voucherRepository.save(voucher);
+        log.info("Voucher '{}' canceled by user '{}'", savedVoucher.getId(), user.getUsername());
         return voucherMapper.toVoucherDTO(savedVoucher);
     }
 
@@ -140,6 +194,7 @@ public class VoucherServiceImpl implements VoucherService {
     }
 
     @Override
+    @Transactional
     public VoucherDTO changeVoucherStatus(String id, VoucherDTO voucherDTO) {
         Voucher voucher = findVoucherById(id);
         if (voucherDTO.getStatus() == null) {
@@ -155,6 +210,9 @@ public class VoucherServiceImpl implements VoucherService {
         }
 
         voucher.setStatus(newStatus);
+        if (newStatus == VoucherStatus.CANCELED) {
+            voucher.setUser(null);
+        }
         Voucher savedVoucher = voucherRepository.save(voucher);
         log.info("Voucher '{}' business status changed to {}", id, savedVoucher.getStatus());
         return voucherMapper.toVoucherDTO(savedVoucher);
@@ -199,6 +257,24 @@ public class VoucherServiceImpl implements VoucherService {
     private Voucher findVoucherById(String id) {
         return voucherRepository.findById(UUID.fromString(id))
                 .orElseThrow(() -> new RuntimeException("Voucher with id " + id + " not found!"));
+    }
+
+    private User findUserById(String userId) {
+        return userRepository.findById(UUID.fromString(userId))
+                .orElseThrow(() -> new RuntimeException("User with this ID was not found"));
+    }
+
+    private void ensureVoucherBelongsToUser(Voucher voucher, User user) {
+        if (voucher.getUser() == null || !voucher.getUser().getId().equals(user.getId())) {
+            throw new IllegalStateException("voucher.owner.invalid");
+        }
+    }
+
+    private BigDecimal voucherPrice(Voucher voucher) {
+        if (voucher.getPrice() == null || voucher.getPrice() <= 0) {
+            throw new IllegalStateException("voucher.price.invalid");
+        }
+        return BigDecimal.valueOf(voucher.getPrice());
     }
 
     private List<VoucherDTO> mapSorted(List<Voucher> vouchers) {

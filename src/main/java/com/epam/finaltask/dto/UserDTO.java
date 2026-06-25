@@ -3,6 +3,7 @@ package com.epam.finaltask.dto;
 import java.util.List;
 
 import com.epam.finaltask.model.Voucher;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -15,6 +16,7 @@ public class UserDTO {
 
 	@NotBlank(message = "{validation.user.password.required}")
 	@Size(min = 6, message = "{validation.user.password.size}")
+	@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
 	private String password;
 
 	private String role;

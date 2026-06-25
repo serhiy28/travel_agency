@@ -113,6 +113,13 @@ public class VoucherRestController {
         );
     }
 
+    @GetMapping("/{voucherId}")
+    public ResponseEntity<ApiResponse<VoucherDTO>> getById(@PathVariable("voucherId") String voucherId) {
+        return ResponseEntity.ok(
+                ApiResponse.success(localizationService.getMessage("voucher.list.fetched"), voucherService.getById(voucherId))
+        );
+    }
+
     @GetMapping({"", "/"})
     public ResponseEntity<ApiResponse<List<VoucherDTO>>> findAll(
             @RequestParam(required = false) String tourType,
@@ -174,6 +181,28 @@ public class VoucherRestController {
         UserDTO currentUser = userService.getUserByUsername(authentication.getName());
         VoucherDTO orderedVoucher = voucherService.order(id, currentUser.getId());
         return ResponseEntity.ok(ApiResponse.success(localizationService.getMessage("voucher.ordered"), orderedVoucher));
+    }
+
+    @PostMapping("/{id}/pay")
+    @PreAuthorize("hasAnyRole('USER', 'MANAGER', 'ADMIN')")
+    public ResponseEntity<ApiResponse<VoucherDTO>> payVoucherForCurrentUser(
+            @PathVariable("id") String id,
+            Authentication authentication
+    ) {
+        UserDTO currentUser = userService.getUserByUsername(authentication.getName());
+        VoucherDTO paidVoucher = voucherService.pay(id, currentUser.getId());
+        return ResponseEntity.ok(ApiResponse.success(localizationService.getMessage("voucher.paid"), paidVoucher));
+    }
+
+    @PostMapping("/{id}/cancel")
+    @PreAuthorize("hasAnyRole('USER', 'MANAGER', 'ADMIN')")
+    public ResponseEntity<ApiResponse<VoucherDTO>> cancelVoucherForCurrentUser(
+            @PathVariable("id") String id,
+            Authentication authentication
+    ) {
+        UserDTO currentUser = userService.getUserByUsername(authentication.getName());
+        VoucherDTO canceledVoucher = voucherService.cancel(id, currentUser.getId());
+        return ResponseEntity.ok(ApiResponse.success(localizationService.getMessage("voucher.canceled"), canceledVoucher));
     }
 
     private boolean matches(String actualValue, String expectedValue) {

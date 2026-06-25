@@ -9,6 +9,8 @@ import com.epam.finaltask.model.TourType;
 public interface VoucherService {
     VoucherDTO create(VoucherDTO voucherDTO);
     VoucherDTO order(String id, String userId);
+    VoucherDTO pay(String id, String userId);
+    VoucherDTO cancel(String id, String userId);
     VoucherDTO update(String id, VoucherDTO voucherDTO);
     VoucherDTO getById(String id);
     void delete(String voucherId);
